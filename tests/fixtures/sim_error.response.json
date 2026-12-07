@@ -1,0 +1,9 @@
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "error": "HostError: Error(Contract, #3) \"insufficient balance\"",
+    "events": [],
+    "latestLedger": 1204
+  }
+}

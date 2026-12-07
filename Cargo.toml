@@ -1,0 +1,37 @@
+[package]
+name = "fihan-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Transaction intent decoder for Stellar/Soroban: simulate an unsigned XDR envelope and decode what it would actually do into a structured, human-readable report."
+repository = "https://github.com/khaylebfortune/fihan-core"
+readme = "README.md"
+keywords = ["stellar", "soroban", "xdr", "transaction", "decoder"]
+categories = ["cryptography::cryptocurrencies", "parsing"]
+
+[dependencies]
+stellar-xdr = { version = "30.0.0", features = ["base64"] }
+stellar-strkey = "1.0.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+reqwest = { version = "0.13.5", features = ["json"], optional = true }
+async-trait = { version = "0.1.92", optional = true }
+
+[features]
+# The pure, network-free decoder is the default: it operates on already-captured
+# simulation responses and pulls no transport or TLS dependencies.
+default = []
+# The reqwest-backed RPC client and the async `decode`/`decode_with` entry points.
+# Enable with `--features rpc`. Opt-in because the transport stack is heavy and
+# the decoder's core value — and its entire test suite — needs no network.
+rpc = ["dep:reqwest", "dep:async-trait"]
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt"] }
+# Used only by the `build_native_transfer` example to derive the native SAC id.
+sha2 = "0.10"
+
+[package.metadata.docs.rs]
+all-features = true

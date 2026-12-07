@@ -1,0 +1,23 @@
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "cost": {
+      "cpuInsns": "1800000",
+      "memBytes": "820000"
+    },
+    "events": [
+      "AAAAAQAAAAAAAAABIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAAAAAAAoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaEAAAASAAAAAAAAAACysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysgAAAA4AAAA9VVNEQzpHREdNWlRHTVpUR01aVEdNWlRHTVpUR01aVEdNWlRHTVpUR01aVEdNWlRHTVpUR01aVEdNWVBJMgAAAAAAAAoAAAAAAAAAAAAAAAEqBfIA"
+    ],
+    "latestLedger": 1201,
+    "minResourceFee": "41200",
+    "results": [
+      {
+        "auth": [
+          "AAAAAAAAAAAAAAABIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAAoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaEAAAASAAAAAAAAAACysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysgAAAAoAAAAAAAAAAAAAAAEqBfIAAAAAAA=="
+        ],
+        "xdr": "AAAAAQ=="
+      }
+    ]
+  }
+}

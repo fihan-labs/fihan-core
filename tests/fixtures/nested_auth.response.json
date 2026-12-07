@@ -1,0 +1,21 @@
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "cost": {
+      "cpuInsns": "900000",
+      "memBytes": "400000"
+    },
+    "events": [],
+    "latestLedger": 1203,
+    "minResourceFee": "22222",
+    "results": [
+      {
+        "auth": [
+          "AAAAAQAAAAAAAAAAoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaEAAAAAAA8SBgAHoSAAAAABAAAAAAAAAAFERERERERERERERERERERERERERERERERERERERERERAAAAAdleGVjdXRlAAAAAAAAAAABAAAAAAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQAAAARzdGVwAAAAAAAAAAEAAAAAAAAAAWZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmAAAACGZpbmFsaXplAAAAAAAAAAA="
+        ],
+        "xdr": "AAAAAQ=="
+      }
+    ]
+  }
+}
