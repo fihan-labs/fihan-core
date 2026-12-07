@@ -286,3 +286,25 @@ fn testnet_native_transfer_event_and_diff_agree() {
     assert_eq!(debit.derivation, Derivation::EventAndDiffAgree);
     assert_eq!(debit.confidence, Confidence::High);
 }
+
+#[test]
+fn testnet_runtime_trace_from_real_diagnostics() {
+    // The real captured response carries fn_call/fn_return diagnostic events, so
+    // the runtime trace reconstructs the actual executed call.
+    let report = load("testnet_native_transfer");
+    assert!(report.runtime_trace.available);
+    assert_eq!(report.runtime_trace.roots.len(), 1);
+
+    let root = &report.runtime_trace.roots[0];
+    assert_eq!(root.contract_id.as_deref(), Some(TESTNET_NATIVE_SAC));
+    assert_eq!(root.function_name.as_deref(), Some("transfer"));
+    // transfer(from, to, amount)
+    assert_eq!(root.args.len(), 3);
+}
+
+#[test]
+fn runtime_trace_absent_on_simulation_error() {
+    let report = load("sim_error");
+    assert!(!report.runtime_trace.available);
+    assert!(report.runtime_trace.roots.is_empty());
+}

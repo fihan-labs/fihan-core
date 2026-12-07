@@ -140,7 +140,7 @@ is a silent 10⁷ error.
 
 `IntentReport` is the contract between fihan-core, fihan-service, and the web UI.
 It serializes to stable JSON; treat field names as API surface. It is versioned
-via `schema_version` (`REPORT_SCHEMA_VERSION`, currently `0.1.0`): a breaking
+via `schema_version` (`REPORT_SCHEMA_VERSION`, currently `0.2.0`): a breaking
 change to any field's shape bumps the major, additive fields bump the minor.
 
 | Field | Meaning |
@@ -155,17 +155,20 @@ change to any field's shape bumps the major, additive fields bump the minor.
 | `invocations` | host functions the tx **directly** calls (see below) |
 | `authorizations` | the auth tree — what the signer **consents to allow** (nested) |
 | `balance_effects` | per-address, per-asset deltas with derivation + confidence |
+| `runtime_trace` | the actual executed call graph from diagnostic events (see below) |
 | `warnings` | typed structural observations (never risk scores) |
 | `raw` | the untyped simulation response passthrough (see below) |
 | `disclaimer` | the standing "prediction, not a guarantee" statement |
 
 Two deliberate boundaries:
 
-- **Neither `invocations` nor `authorizations` is a complete runtime call graph.**
+- **`invocations` and `authorizations` are not the runtime call graph.**
   `invocations` is what the transaction directly calls (the envelope's host
   functions); it is not expanded with downstream calls. `authorizations` nests
-  only calls that reach a `require_auth` check. A contract-to-contract call with
-  no auth check appears in neither.
+  only calls that reach a `require_auth` check. The *actual* executed call tree —
+  including cross-contract calls that reach no auth check — is in `runtime_trace`
+  (see below), reconstructed from diagnostic events; `runtime_trace.available`
+  tells you whether the RPC returned the diagnostics to build it.
 - **`raw` is untyped** (`serde_json::Value`), on purpose: an escape hatch that
   shared the failure mode of the thing it escapes would be no escape hatch. It
   survives fields modeled wrong here and fields a protocol upgrade adds.
@@ -181,12 +184,22 @@ variant, a `describe` arm, a detector registered in `DETECTORS`, and a test. The
 MVP ships `SimulationError`, `AuthorizesNonInvokedContract`,
 `TransfersFullBalance`, `BalanceEffectUndetermined`, and `UnrecognizedValue`.
 
+### Runtime call trace
+
+`runtime_trace` is the actual executed call graph, reconstructed by replaying the
+`fn_call` / `fn_return` diagnostic events the RPC emits for a simulation (on by
+default for `simulateTransaction`). Each `CallTraceNode` has the callee contract,
+function, decoded args, return value, and nested `sub_calls`. Unlike
+`invocations`/`authorizations`, it captures cross-contract calls that reach no
+`require_auth` check. `runtime_trace.available` is `false` when the RPC returned
+no diagnostics (or there was no invocation); the real testnet fixtures carry real
+diagnostics, so their trace is populated.
+
 ## Known gaps
 
-- **Runtime call trace.** The real executed call graph is obtainable from
-  diagnostic events (`fn_call` / `fn_return`) where the RPC has diagnostics
-  enabled. This is a deliberate future addition and is **not** partially
-  implemented, so no field implies completeness it does not have.
+- **Diagnostics-dependent trace.** `runtime_trace` reflects what the RPC's
+  diagnostic events reported; against an RPC with diagnostics disabled it is
+  marked unavailable rather than guessed at.
 - **Custom SEP-41 tokens** that neither emit standard events nor expose a
   readable ledger diff produce a `BalanceEffectUndetermined` warning rather than
   a silent omission.

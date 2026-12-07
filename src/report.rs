@@ -26,9 +26,10 @@
 //!   `require_auth` / `require_auth_for_args` check. A contract-to-contract call
 //!   with no auth check appears in neither field.
 //!
-//! The true runtime trace is obtainable from diagnostic events (`fn_call` /
-//! `fn_return`) where the RPC has diagnostics enabled. That is a deliberate future
-//! addition and is intentionally not implemented here. See the README "Known gaps".
+//! The actual executed call graph is a separate field, [`RuntimeTrace`],
+//! reconstructed from diagnostic `fn_call` / `fn_return` events. It **is** the
+//! complete runtime trace (including no-auth cross-contract calls) when the RPC
+//! returned diagnostics; check [`RuntimeTrace::available`].
 
 use std::fmt;
 
@@ -40,7 +41,7 @@ use crate::warnings::Warning;
 ///
 /// Consumers should check this. It follows semantic versioning: a breaking change
 /// to the shape of any field bumps the major; additive fields bump the minor.
-pub const REPORT_SCHEMA_VERSION: &str = "0.1.0";
+pub const REPORT_SCHEMA_VERSION: &str = "0.2.0";
 
 /// The standing disclaimer embedded in every report.
 pub const DISCLAIMER: &str = "This report describes what the transaction would do based on a \
@@ -90,6 +91,12 @@ pub struct IntentReport {
     /// derived and a confidence. Best-effort: see [`BalanceEffect`] and the
     /// README for what is and is not derivable.
     pub balance_effects: Vec<BalanceEffect>,
+
+    /// The runtime call graph reconstructed from diagnostic `fn_call`/`fn_return`
+    /// events. Unlike `invocations` and `authorizations`, this **is** the actual
+    /// executed call tree — when diagnostics were available (see
+    /// [`RuntimeTrace::available`]).
+    pub runtime_trace: RuntimeTrace,
 
     /// Structural observations. Never risk scores. Each is a typed [`Warning`].
     pub warnings: Vec<Warning>,
@@ -155,6 +162,41 @@ pub struct ResourceUsage {
     pub read_bytes: Option<u64>,
     /// Ledger bytes written.
     pub write_bytes: Option<u64>,
+}
+
+/// The runtime call graph reconstructed from diagnostic events.
+///
+/// Stellar RPC emits `fn_call` / `fn_return` diagnostic events for a simulated
+/// invocation (when diagnostics are enabled, which is the default for
+/// `simulateTransaction`). Replaying them reconstructs the actual executed call
+/// tree — including cross-contract calls that reach no `require_auth` check and
+/// so appear in neither `invocations` nor `authorizations`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RuntimeTrace {
+    /// Whether `fn_call`/`fn_return` diagnostics were present to reconstruct from.
+    /// When `false`, `roots` is empty and no runtime trace could be derived (the
+    /// RPC did not return diagnostics, or there was no invocation).
+    pub available: bool,
+    /// The root call(s), in execution order. Each node nests the calls it made.
+    pub roots: Vec<CallTraceNode>,
+    /// Human note on how to read the trace.
+    pub note: String,
+}
+
+/// One node in the runtime call graph: a single contract-function call and the
+/// calls it in turn made.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CallTraceNode {
+    /// The contract called (strkey `C...`), when resolvable.
+    pub contract_id: Option<String>,
+    /// The function invoked.
+    pub function_name: Option<String>,
+    /// Decoded call arguments.
+    pub args: Vec<DecodedValue>,
+    /// The decoded return value, if a matching `fn_return` was observed.
+    pub return_value: Option<DecodedValue>,
+    /// The calls this call made, in execution order.
+    pub sub_calls: Vec<CallTraceNode>,
 }
 
 /// A host function the transaction directly invokes.
@@ -510,6 +552,18 @@ fn fmt_authorized(
     Ok(())
 }
 
+fn fmt_call(f: &mut fmt::Formatter<'_>, node: &CallTraceNode, depth: usize) -> fmt::Result {
+    let pad = "  ".repeat(depth + 1);
+    let contract = node.contract_id.as_deref().unwrap_or("<unknown contract>");
+    let func = node.function_name.as_deref().unwrap_or("<unknown fn>");
+    let args: Vec<String> = node.args.iter().map(|a| a.to_string()).collect();
+    writeln!(f, "{pad}{contract} . {func}({})", args.join(", "))?;
+    for sub in &node.sub_calls {
+        fmt_call(f, sub, depth + 1)?;
+    }
+    Ok(())
+}
+
 impl fmt::Display for IntentReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "fihan intent report (schema {})", self.schema_version)?;
@@ -551,6 +605,13 @@ impl fmt::Display for IntentReport {
             for auth in &self.authorizations {
                 writeln!(f, "  - {}", auth.summary)?;
                 fmt_authorized(f, &auth.root, 0)?;
+            }
+        }
+
+        if self.runtime_trace.available && !self.runtime_trace.roots.is_empty() {
+            writeln!(f, "\nruntime call trace (actual executed calls):")?;
+            for root in &self.runtime_trace.roots {
+                fmt_call(f, root, 0)?;
             }
         }
 

@@ -8,6 +8,7 @@ pub(crate) mod auth;
 pub(crate) mod balance;
 pub(crate) mod envelope;
 pub(crate) mod scval;
+pub(crate) mod trace;
 
 use stellar_xdr::SorobanAuthorizationEntry;
 
@@ -100,6 +101,7 @@ pub(crate) fn build_report(
     let changes = typed.state_changes.clone().unwrap_or_default();
     let balance = balance::derive(&events, &changes)?;
     let known_balances = balance::known_balances(&changes);
+    let runtime_trace = trace::derive(&events)?;
 
     let fee = build_fee(&typed, &parsed);
     let resources = build_resources(&typed);
@@ -133,6 +135,7 @@ pub(crate) fn build_report(
         invocations: parsed.invocations,
         authorizations,
         balance_effects: balance.effects,
+        runtime_trace,
         warnings,
         raw,
         disclaimer: DISCLAIMER.to_string(),

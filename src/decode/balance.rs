@@ -94,7 +94,7 @@ fn effects_from_events(
 /// wrapped with an `in_successful_contract_call` flag). Some tooling emits a bare
 /// `ContractEvent`, so accept either: try `DiagnosticEvent` first, then fall
 /// back. (Confirmed against real testnet simulation output.)
-fn parse_event(b64: &str) -> Result<ContractEvent, stellar_xdr::Error> {
+pub(crate) fn parse_event(b64: &str) -> Result<ContractEvent, stellar_xdr::Error> {
     match scval::from_b64::<DiagnosticEvent>(b64) {
         Ok(d) => Ok(d.event),
         Err(_) => scval::from_b64::<ContractEvent>(b64),

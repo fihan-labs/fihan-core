@@ -52,8 +52,10 @@
 //! See the project README for the verified decoding notes (with sources) and the
 //! "Known gaps" section. In short: balance effects are **best-effort**, derived
 //! from SAC events and ledger-entry diffs and cross-checked, with a per-effect
-//! derivation and confidence; and neither [`report::IntentReport::invocations`]
-//! nor [`report::IntentReport::authorizations`] is a complete runtime call graph.
+//! derivation and confidence; [`report::IntentReport::invocations`] and
+//! [`report::IntentReport::authorizations`] are not the runtime call graph, while
+//! [`report::IntentReport::runtime_trace`] is the actual executed call tree
+//! reconstructed from diagnostic events (when the RPC returned them).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
