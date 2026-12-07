@@ -28,7 +28,7 @@ pub(crate) fn decode_entry(entry: &SorobanAuthorizationEntry) -> Authorization {
 }
 
 fn decode_credentials(creds: &SorobanCredentials) -> AuthCredentials {
-    // CAP-0064 (Protocol 23) added `AddressV2` and `AddressWithDelegates`
+    // CAP-71 (Protocol 27) added `AddressV2` and `AddressWithDelegates`
     // alongside the original `Address`. All carry `SorobanAddressCredentials`
     // (the delegates variant wraps it); this crate decodes the core credentials
     // identically. Delegate signatures are not yet modeled in the report.

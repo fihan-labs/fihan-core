@@ -90,10 +90,10 @@ against real testnet output (each event is a `ContractEvent` wrapped with an
 
 `SorobanAuthorizationEntry { credentials, root_invocation }`.
 `root_invocation` is a `SorobanAuthorizedInvocation { function, sub_invocations }`
-tree. **Protocol 23 / CAP-0064 is live:** `SorobanCredentials` now has
+tree. **Protocol 27 / CAP-71 is live:** `SorobanCredentials` now has
 `SourceAccount`, `Address`, `AddressV2`, and `AddressWithDelegates`; the decoder
 handles all four (delegate signatures are not yet modeled).
-Source: [SorobanAuthorizationEntry][auth-ref], [CAP-0064][cap64].
+Source: [SorobanAuthorizationEntry][auth-ref], [CAP-71][cap71].
 
 ### Balance effects — best-effort, by design
 
@@ -249,7 +249,7 @@ Apache-2.0. See [LICENSE](LICENSE). Contributions welcome — see
 
 [sim-ref]: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/simulateTransaction
 [auth-ref]: https://docs.rs/soroban-sdk/latest/soroban_sdk/xdr/struct.SorobanAuthorizationEntry.html
-[cap64]: https://github.com/stellar/stellar-protocol/blob/master/core/cap-0064.md
+[cap71]: https://github.com/stellar/stellar-protocol/blob/master/core/cap-0071.md
 [cap67]: https://github.com/orgs/stellar/discussions/1553
 [wb719]: https://github.com/stellar/wallet-backend/pull/719
 [wb734]: https://github.com/stellar/wallet-backend/pull/734
