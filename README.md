@@ -124,6 +124,14 @@ decimals; `BalanceEffect::asset_decimals` is populated for native/SAC assets
 (7) and left `None` for custom tokens. Treating the raw amount as already scaled
 is a silent 10⁷ error.
 
+**Custom SEP-41 token decimals** can be resolved on the `rpc` path by setting
+`DecodeConfig::resolve_token_decimals` (default off). For each distinct custom
+token with unknown decimals, the decoder simulates the token's read-only
+`decimals()` getter (one extra `simulateTransaction` call; no funded account
+needed) and fills in `asset_decimals`. It is best-effort: a token that does not
+implement `decimals()` is simply left `None`, never failing the decode. You can
+also call `resolve_token_decimals(&mut report, &client)` directly.
+
 ### Crates and RPC client
 
 - [`stellar-xdr`][x1] `30.0.0` — envelope, auth-tree, ScVal, and ledger-entry

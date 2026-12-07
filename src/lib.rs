@@ -77,4 +77,4 @@ pub use error::DecodeError;
 pub use report::{IntentReport, REPORT_SCHEMA_VERSION};
 
 #[cfg(feature = "rpc")]
-pub use rpc::{decode, decode_with, ReqwestRpcClient, SimulateTransaction};
+pub use rpc::{decode, decode_with, resolve_token_decimals, ReqwestRpcClient, SimulateTransaction};

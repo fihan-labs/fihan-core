@@ -73,14 +73,26 @@ pub struct DecodeConfig {
     /// fihan-service should default this to `false` and expose it as an opt-in
     /// request parameter.
     pub include_raw: bool,
+
+    /// Whether to resolve custom (SEP-41) token decimals by calling each token's
+    /// `decimals()` getter over the network.
+    ///
+    /// Defaults to `false`: it costs one extra `simulateTransaction` round-trip
+    /// per distinct custom token, and only the `rpc`-featured `decode` /
+    /// `decode_with` entry points honor it (the pure, network-free decoder
+    /// cannot). Native and SAC-wrapped classic assets already carry decimals (7)
+    /// without it.
+    pub resolve_token_decimals: bool,
 }
 
 impl DecodeConfig {
-    /// A config for the given network with defaults (`include_raw = true`).
+    /// A config for the given network with defaults (`include_raw = true`,
+    /// `resolve_token_decimals = false`).
     pub fn new(network: NetworkConfig) -> Self {
         DecodeConfig {
             network,
             include_raw: true,
+            resolve_token_decimals: false,
         }
     }
 }

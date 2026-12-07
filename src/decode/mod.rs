@@ -6,6 +6,10 @@
 
 pub(crate) mod auth;
 pub(crate) mod balance;
+/// Decimals resolution is a network capability; its helpers exist only with the
+/// `rpc` feature that uses them.
+#[cfg(feature = "rpc")]
+pub(crate) mod decimals;
 pub(crate) mod envelope;
 pub(crate) mod scval;
 pub(crate) mod trace;

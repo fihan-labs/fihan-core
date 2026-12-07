@@ -8,7 +8,7 @@
 use async_trait::async_trait;
 
 use crate::config::DecodeConfig;
-use crate::decode::{build_report, extract_result};
+use crate::decode::{build_report, decimals, extract_result};
 use crate::error::DecodeError;
 use crate::report::IntentReport;
 
@@ -87,7 +87,35 @@ pub async fn decode_with<C: SimulateTransaction + ?Sized>(
 ) -> Result<IntentReport, DecodeError> {
     let value = client.simulate(envelope_xdr).await?;
     let result = extract_result(value)?;
-    build_report(envelope_xdr, result, config)
+    let mut report = build_report(envelope_xdr, result, config)?;
+    if config.resolve_token_decimals {
+        resolve_token_decimals(&mut report, client).await;
+    }
+    Ok(report)
+}
+
+/// Resolve custom (SEP-41) token decimals in place by calling each token's
+/// read-only `decimals()` getter via `client`.
+///
+/// Best-effort: a token that does not implement `decimals()`, or whose lookup
+/// fails, is simply left unresolved (`asset_decimals == None`) — it never fails
+/// the surrounding decode. One `simulateTransaction` call per distinct custom
+/// token whose decimals are not already known.
+pub async fn resolve_token_decimals<C: SimulateTransaction + ?Sized>(
+    report: &mut IntentReport,
+    client: &C,
+) {
+    for contract in decimals::tokens_needing_decimals(report) {
+        let Ok(envelope) = decimals::build_decimals_envelope(&contract) else {
+            continue;
+        };
+        let Ok(value) = client.simulate(&envelope).await else {
+            continue;
+        };
+        if let Some(d) = decimals::decimals_from_result_value(&value) {
+            decimals::apply_decimals(report, &contract, d);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -127,5 +155,56 @@ mod tests {
             .unwrap();
         assert_eq!(report.network.label, "testnet");
         assert_eq!(report.fee.min_resource_fee_stroops, Some(100));
+    }
+
+    #[tokio::test]
+    async fn resolve_token_decimals_fills_custom_token() {
+        use crate::report::{
+            AssetRef, BalanceDirection, BalanceEffect, Confidence, Derivation, FeeEstimate,
+            IntentReport, NetworkRef, ResourceUsage, RuntimeTrace, SimulationStatus,
+        };
+
+        let token = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+        let mut report = IntentReport {
+            schema_version: crate::REPORT_SCHEMA_VERSION.to_string(),
+            network: NetworkRef {
+                passphrase: "p".into(),
+                label: "testnet".into(),
+            },
+            summary: String::new(),
+            source_account: "G...".into(),
+            simulation: SimulationStatus::Success,
+            fee: FeeEstimate {
+                inclusion_fee_stroops: 0,
+                min_resource_fee_stroops: None,
+                total_estimated_stroops: None,
+                note: String::new(),
+            },
+            resources: ResourceUsage::default(),
+            invocations: vec![],
+            authorizations: vec![],
+            balance_effects: vec![BalanceEffect {
+                address: "G...".into(),
+                asset: AssetRef::contract_token(token),
+                amount: "1".into(),
+                direction: BalanceDirection::Debit,
+                asset_decimals: None, // unknown for a custom token
+                derivation: Derivation::SacEvent,
+                confidence: Confidence::Medium,
+                note: String::new(),
+            }],
+            runtime_trace: RuntimeTrace::default(),
+            warnings: vec![],
+            raw: None,
+            disclaimer: String::new(),
+        };
+
+        // The mock answers any decimals() simulation with U32(7).
+        let client = MockRpc(serde_json::json!({
+            "result": { "results": [{ "xdr": "AAAAAwAAAAc=", "auth": [] }] }
+        }));
+
+        resolve_token_decimals(&mut report, &client).await;
+        assert_eq!(report.balance_effects[0].asset_decimals, Some(7));
     }
 }
